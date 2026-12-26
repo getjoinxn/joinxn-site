@@ -3,6 +3,16 @@
 </style></head><body>
 <header><b>Join<span class="grad">XN</span> Dashboard</b><div><a href="/">← Website</a> <button class="ghost" id="logoutBtn" onclick="logout()" style="display:none">Logout</button></div></header>
 <main>
+<section id="auth" class="card" style="max-width:480px;margin:24px auto;text-align:center">
+<div style="font-size:34px;font-weight:800">Join<span class="grad">XN</span></div>
+<p class="muted">Your name. One link.</p>
+<h2 id="authTitle">Login karo</h2>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button id="authBtn" onclick="login()" style="width:100%">Login</button>
+<p class="muted" id="authSwitch">Account nahi hai? <a href="#" onclick="toggleAuth(event)">Create account</a></p>
+<p class="muted">Bina login ke bhi domain le sakte ho — <a href="#" onclick="document.getElementById('dash').scrollIntoView({behavior:'smooth'});return false">seedha order karo ↓</a></p>
+<p id="authMsg"></p></section>
 
 <section id="dash">
 <div class="card"><h2>🔍 Domain search karo</h2>
@@ -24,9 +34,6 @@
 
 <div class="card"><h2>👤 Profile</h2><input id="pname" placeholder="Display name"><input id="pbio" placeholder="Bio"><textarea id="plinks" rows="3" placeholder="Links, ek line me ek"></textarea><button onclick="saveProfile()">Save profile</button><p id="profMsg"></p></div>
 </section>
-<section id="auth" class="card"><h2>Login (optional)</h2><p class="muted">Domain lene ke liye login zaruri nahi — upar naam search karke seedha order karo. Baad me profile badalne ke liye account bana sakte ho.</p>
-<input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password">
-<div class="row"><button onclick="signup()">Create account</button><button class="ghost" onclick="login()">Login</button></div><p id="authMsg"></p></section>
 </main>
 <script>
 const sb=supabase.createClient("https://xebftigxldyoitqklhzi.supabase.co","sb_publishable_2sOSelJ83Hg3Ge12Am0hHg_tYSCCW4q");
@@ -34,7 +41,9 @@ let user=null,currentOrder=null;
 const $=id=>document.getElementById(id);
 async function refresh(){const{data}=await sb.auth.getSession();user=data.session?.user||null;$("auth").classList.toggle("hidden",!!user);$("logoutBtn").style.display=user?"inline-block":"none";if(user){loadMine();loadProfile();}}
 sb.auth.onAuthStateChange(refresh);refresh();
-async function signup(){const{error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});$("authMsg").textContent=error?error.message:"Account ban gaya! Ab login karo.";$("authMsg").className=error?"err":"ok";}
+let authMode="login";
+function toggleAuth(e){e.preventDefault();authMode=authMode==="login"?"signup":"login";$("authTitle").textContent=authMode==="login"?"Login karo":"Account banao";$("authBtn").textContent=authMode==="login"?"Login":"Create account";$("authBtn").onclick=authMode==="login"?login:signup;$("authSwitch").innerHTML=authMode==="login"?'Account nahi hai? <a href="#" onclick="toggleAuth(event)">Create account</a>':'Pehle se account hai? <a href="#" onclick="toggleAuth(event)">Login karo</a>';}
+async function signup(){const{error}=await sb.auth.signUp({email:$("email").value,password:$("password").value});$("authMsg").textContent=error?error.message:"✅ Account ban gaya! Ab login karo.";$("authMsg").className=error?"err":"ok";if(!error)toggleAuth({preventDefault(){}});}
 async function login(){const{error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){$("authMsg").textContent=error.message;$("authMsg").className="err";}}
 async function logout(){await sb.auth.signOut();}
 async function checkName(){let n=$("dname").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"");$("dname").value=n;if(n.length<3){$("checkMsg").textContent="Kam se kam 3 akshar ka naam rakho.";$("checkMsg").className="err";return;}
